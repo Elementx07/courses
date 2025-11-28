@@ -1,4 +1,3 @@
-
 package com.example.intern
 
 import android.os.Bundle
@@ -6,6 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import com.example.intern.com.example.intern.com.example.intern.LoginScreen
+import com.example.intern.com.example.intern.com.example.intern.User
+import com.example.intern.com.example.intern.com.example.intern.UserStorage
 import com.example.intern.ui.theme.InternTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,12 +16,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             InternTheme {
-                var showHome by rememberSaveable { mutableStateOf(false) }
+                val context = LocalContext.current
+                var isLoggedIn by rememberSaveable { mutableStateOf(false) }
+                var showRegister by rememberSaveable { mutableStateOf(false) }
 
-                if (showHome) {
-                    // HomeScreen is the Compose screen defined in `Home.kt`
+                if (isLoggedIn) {
                     HomeScreen(
-                        //SHOW TOAST FOR NOT IMPLEMENTED FEATURES
                         courses = listOf(
                             Course("Kotlin for Beginners", 29.99, 4.5f),
                             Course("Advanced Android", 49.99, 4.8f),
@@ -26,13 +29,31 @@ class MainActivity : ComponentActivity() {
                             Course("Machine Learning Basics", 59.99, 4.7f),
                             Course("UI/UX Fundamentals", 24.99, 4.1f)
                         ),
-                        onSearch = { /* TODO: Implement search functionality */ },
-                        onBell = { /* TODO: Implement notifications functionality */ },
-                        onViewCourse = { /* TODO: Implement view course functionality */ }
-
+                        onSearch = { /* TODO */ },
+                        onBell = { /* TODO */ },
+                        onViewCourse = { /* TODO */ },
+                        onLogout = { isLoggedIn = false }
                     )
                 } else {
-                    RegisterScreen(onRegister = { showHome = true })
+                    if (showRegister) {
+                        RegisterScreen(onRegister = { user: User ->
+                            UserStorage.saveUser(context, user)
+                            showRegister = false // go back to login
+                        })
+                    } else {
+                        LoginScreen(
+                            onLogin = { email, password ->
+                                val stored = UserStorage.getUser(context)
+                                if (stored != null && stored.email == email && stored.password == password) {
+                                    isLoggedIn = true
+                                } else {
+                                    // simple feedback: switch to register if no user or ignore
+                                    showRegister = stored == null
+                                }
+                            },
+                            onGoToRegister = { showRegister = true }
+                        )
+                    }
                 }
             }
         }

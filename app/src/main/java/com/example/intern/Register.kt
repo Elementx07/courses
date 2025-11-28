@@ -1,5 +1,5 @@
+// kotlin
 package com.example.intern
-
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -12,10 +12,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.intern.com.example.intern.com.example.intern.User
 import com.example.intern.ui.theme.InternTheme
 
 @Composable
-fun RegisterScreen(onRegister: () -> Unit = {}) {
+fun RegisterScreen(onRegister: (User) -> Unit = {}) {
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -90,8 +91,13 @@ fun RegisterScreen(onRegister: () -> Unit = {}) {
 
         Button(
             onClick = {
-                // perform validation / save as needed, then navigate to home
-                onRegister()
+                val user = User(
+                    name = name.trim(),
+                    email = email.trim(),
+                    password = password,
+                    gender = selectedGender
+                )
+                onRegister(user)
             },
             modifier = Modifier.align(Alignment.End)
         ) {
