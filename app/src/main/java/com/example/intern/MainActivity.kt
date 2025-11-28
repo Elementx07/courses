@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
                 var isLoggedIn by rememberSaveable { mutableStateOf(false) }
                 var showRegister by rememberSaveable { mutableStateOf(false) }
-
+                isLoggedIn = true
                 if (isLoggedIn) {
                     HomeScreen(
                         courses = listOf(

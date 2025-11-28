@@ -1,5 +1,6 @@
 package com.example.intern
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.widget.RatingBar
 import android.widget.Toast
@@ -8,29 +9,24 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
 
 class Home : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,43 +46,96 @@ class Home : ComponentActivity() {
                     courses = sampleCourses,
                     onSearch = { Toast.makeText(this, "Search tapped", Toast.LENGTH_SHORT).show() },
                     onBell = { Toast.makeText(this, "Notifications tapped", Toast.LENGTH_SHORT).show() },
-                    onViewCourse = { course -> Toast.makeText(this, "View: ${course.title}", Toast.LENGTH_SHORT).show() }
+                    onViewCourse = { course -> Toast.makeText(this, "View: ${course.title}", Toast.LENGTH_SHORT).show() },
+                    onLogout = { Toast.makeText(this, "Logout tapped", Toast.LENGTH_SHORT).show() }
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun HomeScreen(
     courses: List<Course>,
     onSearch: () -> Unit,
     onBell: () -> Unit,
-    onViewCourse: (Course) -> Unit
+    onViewCourse: (Course) -> Unit,
+    onLogout: () -> Unit
 ) {
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-        TopAppBar(
-            title = { Text(text = "Courses", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-            actions = {
-                IconButton(onClick = onSearch) {
-                    Icon(Icons.Default.Search, contentDescription = "Search")
-                }
-                IconButton(onClick = onBell) {
-                    Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Spacer(Modifier.height(12.dp))
+                NavigationDrawerItem(
+                    label = { Text("My Profile") },
+                    selected = false,
+                    onClick = { Toast.makeText(context, "My Profile", Toast.LENGTH_SHORT).show() }
+                )
+                NavigationDrawerItem(
+                    label = { Text("My courses") },
+                    selected = false,
+                    onClick = { Toast.makeText(context, "My courses", Toast.LENGTH_SHORT).show() }
+                )
+                NavigationDrawerItem(
+                    label = { Text("About Us") },
+                    selected = false,
+                    onClick = { Toast.makeText(context, "About Us", Toast.LENGTH_SHORT).show() }
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                NavigationDrawerItem(
+                    label = { Text("Logout") },
+                    selected = false,
+                    onClick = onLogout
+                )
+            }
+        }
+    ) {
+        Scaffold(
+            topBar = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Default.Menu, contentDescription = "Menu")
+                    }
+                    Text(
+                        text = "Courses",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp)
+                    )
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Default.Search, contentDescription = "Search")
+                    }
+                    IconButton(onClick = onBell) {
+                        Icon(Icons.Default.Notifications, contentDescription = "Notifications")
+                    }
                 }
             }
-        )
-
-        HorizontalDivider(thickness = 1.dp, color = Color.LightGray)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(courses) { course ->
-                CourseItem(course = course, onView = { onViewCourse(course) })
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                items(courses) { course ->
+                    CourseItem(course = course, onView = { onViewCourse(course) })
+                }
             }
         }
     }
@@ -106,26 +155,30 @@ fun CourseItem(course: Course, onView: () -> Unit) {
             Spacer(modifier = Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(text = "$${"%.2f".format(course.price)}", color = Color.Black)
-
-                // Android RatingBar inside Compose
-                AndroidView(
-                    factory = { ctx ->
-                        RatingBar(ctx).apply {
-                            numStars = 5
-                            stepSize = 0.5f
-                            rating = course.rating
-                        }
-                    },
-                    modifier = Modifier.padding(start = 12.dp)
-                )
+                Text(text = "  ₹${"%.2f".format(course.price)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                Button(onClick = onView) {
-                    Text(text = "View")
-                }
+
             }
+
+            // Android RatingBar inside Compose
+            val starColor = Color(0xFFD99026)
+            AndroidView(
+                factory = { ctx ->
+                    RatingBar(ctx).apply {
+                        numStars = 5
+                        stepSize = 0.5f
+                    }
+                },
+                update = { ratingBar ->
+                    ratingBar.rating = course.rating
+                    ratingBar.progressTintList = ColorStateList.valueOf(starColor.toArgb())
+                    // Set listener to enable interaction
+                    ratingBar.setOnRatingBarChangeListener { _, _, _ -> }
+                },
+                modifier = Modifier.padding(start = 12.dp)
+            )
         }
     }
 }
