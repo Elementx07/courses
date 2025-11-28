@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
@@ -20,13 +22,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             InternTheme {
-                val context = LocalContext.current
-                var isLoggedIn by rememberSaveable { mutableStateOf(false) }
-                var showRegister by rememberSaveable { mutableStateOf(false) }
-
-                if (isLoggedIn) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    val context = LocalContext.current
+                    var isLoggedIn by rememberSaveable { mutableStateOf(false) }
                     val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "home") {
+
+                    NavHost(navController = navController, startDestination = if (isLoggedIn) "home" else "login") {
                         composable("home") {
                             HomeScreen(
                                 navController = navController,
@@ -40,32 +41,39 @@ class MainActivity : ComponentActivity() {
                                 onSearch = { Toast.makeText(context, "Search tapped", Toast.LENGTH_SHORT).show() },
                                 onBell = { Toast.makeText(context, "Notifications tapped", Toast.LENGTH_SHORT).show() },
                                 onViewCourse = { course -> Toast.makeText(context, "View: ${course.title}", Toast.LENGTH_SHORT).show() },
-                                onLogout = { isLoggedIn = false }
+                                onLogout = {
+                                    isLoggedIn = false
+                                    navController.navigate("login") {
+                                        popUpTo("home") { inclusive = true }
+                                    }
+                                }
                             )
                         }
                         composable("about") {
                             AboutScreen(navController = navController)
                         }
-                    }
-                } else {
-                    if (showRegister) {
-                        RegisterScreen(onRegister = { user: User ->
-                            UserStorage.saveUser(context, user)
-                            showRegister = false // go back to login
-                        })
-                    } else {
-                        LoginScreen(
-                            onLogin = { email, password ->
-                                val stored = UserStorage.getUser(context)
-                                if (stored != null && stored.email == email && stored.password == password) {
-                                    isLoggedIn = true
-                                } else {
-                                    // simple feedback: switch to register if no user or ignore
-                                    showRegister = stored == null
-                                }
-                            },
-                            onGoToRegister = { showRegister = true }
-                        )
+                        composable("login") {
+                            LoginScreen(
+                                onLogin = { email, password ->
+                                    val stored = UserStorage.getUser(context)
+                                    if (stored != null && stored.email == email && stored.password == password) {
+                                        isLoggedIn = true
+                                        navController.navigate("home") {
+                                            popUpTo("login") { inclusive = true }
+                                        }
+                                    } else {
+                                        Toast.makeText(context, "Invalid credentials", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                onGoToRegister = { navController.navigate("register") }
+                            )
+                        }
+                        composable("register") {
+                            RegisterScreen(onRegister = { user: User ->
+                                UserStorage.saveUser(context, user)
+                                navController.navigate("login")
+                            })
+                        }
                     }
                 }
             }
