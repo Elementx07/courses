@@ -21,11 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 
 class Home : ComponentActivity() {
@@ -42,13 +45,22 @@ class Home : ComponentActivity() {
 
         setContent {
             MaterialTheme {
-                HomeScreen(
-                    courses = sampleCourses,
-                    onSearch = { Toast.makeText(this, "Search tapped", Toast.LENGTH_SHORT).show() },
-                    onBell = { Toast.makeText(this, "Notifications tapped", Toast.LENGTH_SHORT).show() },
-                    onViewCourse = { course -> Toast.makeText(this, "View: ${course.title}", Toast.LENGTH_SHORT).show() },
-                    onLogout = { Toast.makeText(this, "Logout tapped", Toast.LENGTH_SHORT).show() }
-                )
+                val navController = rememberNavController()
+                NavHost(navController = navController, startDestination = "home") {
+                    composable("home") {
+                        HomeScreen(
+                            navController = navController,
+                            courses = sampleCourses,
+                            onSearch = { Toast.makeText(this@Home, "Search tapped", Toast.LENGTH_SHORT).show() },
+                            onBell = { Toast.makeText(this@Home, "Notifications tapped", Toast.LENGTH_SHORT).show() },
+                            onViewCourse = { course -> Toast.makeText(this@Home, "View: ${course.title}", Toast.LENGTH_SHORT).show() },
+                            onLogout = { Toast.makeText(this@Home, "Logout tapped", Toast.LENGTH_SHORT).show() }
+                        )
+                    }
+                    composable("about") {
+                        AboutScreen(navController = navController)
+                    }
+                }
             }
         }
     }
@@ -57,6 +69,7 @@ class Home : ComponentActivity() {
 
 @Composable
 fun HomeScreen(
+    navController: NavController,
     courses: List<Course>,
     onSearch: () -> Unit,
     onBell: () -> Unit,
@@ -85,7 +98,10 @@ fun HomeScreen(
                 NavigationDrawerItem(
                     label = { Text("About Us") },
                     selected = false,
-                    onClick = { Toast.makeText(context, "About Us", Toast.LENGTH_SHORT).show() }
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        navController.navigate("about")
+                    }
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 NavigationDrawerItem(
@@ -158,6 +174,7 @@ fun CourseItem(course: Course, onView: () -> Unit) {
                 Text(text = "  ₹${"%.2f".format(course.price)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
 
                 Spacer(modifier = Modifier.weight(1f))
+
 
 
             }
