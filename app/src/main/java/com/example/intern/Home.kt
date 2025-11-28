@@ -6,6 +6,8 @@ import android.widget.RatingBar
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,8 +178,28 @@ fun CourseItem(course: Course, onView: () -> Unit) {
 
                 Spacer(modifier = Modifier.weight(1f))
 
+                val imageRes = when {
+                    course.title.contains("Kotlin", ignoreCase = true) -> R.drawable.kotlin
+                    course.title.contains("Android", ignoreCase = true) -> R.drawable.android
+                    course.title.contains("Java", ignoreCase = true) -> R.drawable.java
+                    course.title.contains("Machine Learning", ignoreCase = true) -> R.drawable.ml
+                    course.title.contains("UI/UX", ignoreCase = true) -> R.drawable.figma
+                    else -> null
+                }
 
-
+                if (imageRes != null) {
+                    Image(
+                        painter = painterResource(id = imageRes),
+                        contentDescription = course.title,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clickable(onClick = onView)
+                    )
+                } else {
+                    Button(onClick = onView) {
+                        Text(text = "View")
+                    }
+                }
             }
 
             // Android RatingBar inside Compose
